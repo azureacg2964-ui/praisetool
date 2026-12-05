@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>praisetool 팀 초대</title>
+<meta property="og:title" content="praisetool 찬양팀 초대장">
+<meta property="og:description" content="눌러서 팀에 들어오세요. 앱이 없으면 설치 방법이 나와요.">
+<meta name="theme-color" content="#f3ecdc">
+<style>
+  :root { --paper:#f3ecdc; --card:#fbf7ee; --ink:#3b2f25; --dim:#7a6a58; --line:#d9ccb3; --sage:#5f7f5c; --red:#c2573f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; padding:24px 16px 40px; }
+  main { max-width:440px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+  .ticket { background:var(--card); border:2px solid var(--ink); border-radius:18px; padding:22px 20px; box-shadow:4px 4px 0 var(--ink); text-align:center; }
+  .tag { display:inline-block; font-size:12px; letter-spacing:.12em; border:1.5px solid var(--ink); border-radius:99px; padding:2px 10px; margin-bottom:10px; }
+  h1 { font-size:24px; margin:4px 0 2px; word-break:keep-all; }
+  .sub { color:var(--dim); font-size:14px; margin:0; }
+  .btn { display:block; width:100%; border:2px solid var(--ink); border-radius:14px; padding:14px; font-size:17px; font-weight:800; text-decoration:none; color:var(--ink); background:#fff; cursor:pointer; margin-top:10px; font-family:inherit; text-align:center; }
+  .btn.main { background:var(--sage); color:#fff; box-shadow:3px 3px 0 var(--ink); }
+  .btn.small { font-size:14px; padding:10px; font-weight:700; }
+  .card { background:var(--card); border:1.5px solid var(--line); border-radius:16px; padding:16px; }
+  .card h2 { font-size:15px; margin:0 0 10px; }
+  ol { margin:0; padding-left:20px; } li { margin:8px 0; }
+  .note { color:var(--dim); font-size:13px; }
+  .warn { background:#fff4ea; border-color:#e8b9a6; }
+  .hide { display:none; }
+  .ok { color:var(--sage); font-weight:700; }
+</style>
+</head>
+<body>
+<main>
+  <div class="ticket">
+    <div class="tag">INVITATION · 초대장</div>
+    <h1 id="team">찬양팀</h1>
+    <p class="sub">praisetool 팀에 초대받았어요</p>
+    <button class="btn main" id="open">앱에서 열기</button>
+    <p class="note" id="opened" style="margin:10px 0 0">앱이 열리면 ‘참가’를 누르면 끝!</p>
+  </div>
+
+  <div class="card warn hide" id="kakao">
+    <h2>카카오톡 안에서는 앱이 잘 안 열려요</h2>
+    <a class="btn small" id="external" href="#">다른 브라우저로 열기</a>
+    <p class="note" style="margin:8px 0 0">안 되면 오른쪽 아래(또는 위) <b>⋯</b> → <b>다른 브라우저로 열기</b></p>
+  </div>
+
+  <div class="card">
+    <h2>앱이 없나요? 처음 한 번만</h2>
+    <ol>
+      <li id="step-install"></li>
+      <li>앱을 열고 <b>구글 계정으로 로그인</b></li>
+      <li>이 페이지로 돌아와 <b>앱에서 열기</b>를 누르기</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>그래도 안 열리면</h2>
+    <p class="note" style="margin:0 0 4px">참가 코드를 복사해서, 앱 첫 화면의 <b>‘초대 링크로 참가’</b>에 붙여 넣으세요.</p>
+    <button class="btn small" id="copy">참가 코드 복사</button>
+    <p class="note hide ok" id="copied" style="margin:8px 0 0">복사했어요 ✓</p>
+  </div>
+  <p class="note" style="text-align:center">praisetool · 팀의 콘티와 악보는 팀 구글 드라이브에 있어요</p>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var team = (q.get("team") || "").replace(/[^\w-]/g, "");
+  var inv = (q.get("inv") || "").replace(/[^\w-]/g, "");
+  var name = q.get("name") || "찬양팀";
+  var safe = function (u) { return u && /^https:\/\//i.test(u) ? u : ""; };
+  var tf = safe(q.get("tf")), apk = safe(q.get("apk"));
+  var ua = navigator.userAgent || "";
+  var android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && "ontouchend" in document);
+  var kakao = /KAKAOTALK/i.test(ua);
+  var $ = function (id) { return document.getElementById(id); };
+
+  $("team").textContent = "‘" + name + "’";
+  document.title = name + " · praisetool 초대";
+
+  if (!team || !inv) {
+    $("open").textContent = "링크가 잘렸어요";
+    $("open").disabled = true;
+    $("opened").textContent = "초대한 분께 링크를 다시 받아 주세요.";
+    return;
+  }
+
+  var path = "join?team=" + encodeURIComponent(team) + "&inv=" + encodeURIComponent(inv) + "&name=" + encodeURIComponent(name);
+  var appLink = "praisetool://" + path;
+  var here = location.href.split("#")[0];
+  var intent = "intent://" + path + "#Intent;scheme=praisetool;package=com.personal.praisetool;S.browser_fallback_url=" + encodeURIComponent(here + "#noapp") + ";end";
+
+  var open = function () { location.href = android ? intent : appLink; };
+  $("open").onclick = open;
+
+  // 설치 안내
+  var s = $("step-install");
+  if (ios) {
+    s.innerHTML = tf
+      ? '<b>App Store에서 TestFlight</b> 설치 → 아래 버튼으로 praisetool 설치'
+      : '<b>App Store에서 TestFlight</b> 설치 → 팀 인도자에게 <b>TestFlight 초대</b>를 받아 praisetool 설치';
+    if (tf) { var a = document.createElement("a"); a.className = "btn small"; a.href = tf; a.textContent = "아이폰 앱 설치 (TestFlight)"; s.appendChild(a); }
+  } else if (android) {
+    s.innerHTML = apk
+      ? '<b>앱 설치 파일(APK)</b>을 받아 설치 — ‘출처를 알 수 없는 앱’ 허용을 물으면 허용'
+      : '팀 인도자에게 <b>앱 설치 파일(APK)</b>을 받아 설치';
+    if (apk) { var b = document.createElement("a"); b.className = "btn small"; b.href = apk; b.textContent = "안드로이드 앱 받기 (APK)"; s.appendChild(b); }
+  } else {
+    s.innerHTML = '휴대폰에서 이 링크를 열어 주세요 (아이폰은 TestFlight, 안드로이드는 APK로 설치)';
+  }
+
+  // 카카오톡 인앱 브라우저 → 바깥 브라우저로
+  if (kakao) {
+    $("kakao").classList.remove("hide");
+    $("external").href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(here);
+  }
+
+  // 참가 코드 복사
+  $("copy").onclick = function () {
+    var done = function () { $("copied").classList.remove("hide"); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(appLink).then(done, fallback); else fallback();
+    function fallback() { var t = document.createElement("textarea"); t.value = appLink; document.body.appendChild(t); t.select(); try { document.execCommand("copy"); done(); } catch (e) { prompt("길게 눌러 복사하세요", appLink); } document.body.removeChild(t); }
+  };
+
+  // 안드로이드(카톡 밖)는 바로 한 번 열어 보기. 앱이 없으면 #noapp 으로 돌아와 설치 안내가 보임.
+  if (location.hash === "#noapp") { $("opened").textContent = "앱이 아직 없어요. 아래 순서대로 설치해 주세요."; }
+  else if (android && !kakao) { setTimeout(open, 300); }
+})();
+</script>
+</body>
+</html>
