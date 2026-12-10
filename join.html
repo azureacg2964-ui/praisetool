@@ -67,6 +67,7 @@
   var team = (q.get("team") || "").replace(/[^\w-]/g, "");
   var inv = (q.get("inv") || "").replace(/[^\w-]/g, "");
   var name = q.get("name") || "찬양팀";
+  var svc = (q.get("svc") || "").replace(/[^\w-]/g, "");
   var safe = function (u) { return u && /^https:\/\//i.test(u) ? u : ""; };
   var tf = safe(q.get("tf")), apk = safe(q.get("apk"));
   var ua = navigator.userAgent || "";
@@ -76,6 +77,22 @@
 
   $("team").textContent = "‘" + name + "’";
   document.title = name + " · praisetool 초대";
+
+  // 카톡 알림 링크 (초대 아님): 앱의 그 예배 열기
+  if (team && svc && !inv) {
+    document.title = name + " · praisetool";
+    document.querySelector(".tag").textContent = "TEAM NEWS · 팀 소식";
+    document.querySelector(".sub").textContent = "praisetool 앱에서 이 예배를 열어 보세요";
+    $("opened").textContent = "앱이 없거나 팀에 아직 안 들어왔다면, 초대 링크를 먼저 받아 주세요.";
+    var openPath = "open?team=" + encodeURIComponent(team) + "&svc=" + encodeURIComponent(svc);
+    var openApp = function () { location.href = android ? "intent://" + openPath + "#Intent;scheme=praisetool;package=com.personal.praisetool;end" : "praisetool://" + openPath; };
+    $("open").onclick = openApp;
+    $("copy").closest(".card").classList.add("hide");
+    $("step-install").closest(".card").classList.add("hide");
+    if (kakao) { $("kakao").classList.remove("hide"); $("external").href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href.split("#")[0]); }
+    else if (android) setTimeout(openApp, 300);
+    return;
+  }
 
   if (!team || !inv) {
     $("open").textContent = "링크가 잘렸어요";
